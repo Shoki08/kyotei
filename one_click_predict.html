@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>競艇予想AI v4.0 - ワンクリック予想</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .highlight {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .highlight strong {
+            font-size: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .prediction-category {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .category-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .category-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-honmei {
+            background: #ffd700;
+            color: #333;
+        }
+
+        .badge-chuuane {
+            background: #c0c0c0;
+            color: #333;
+        }
+
+        .badge-ooane {
+            background: #cd7f32;
+            color: white;
+        }
+
+        .prediction-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .combination {
+            font-size: 20px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .confidence {
+            font-size: 14px;
+            color: #4caf50;
+            font-weight: 600;
+        }
+
+        .race-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .race-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .race-info-label {
+            color: #666;
+        }
+
+        .race-info-value {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚤 競艇予想AI v4.0</h1>
+        <div class="subtitle">ワンクリック予想 × 穴狙い特化</div>
+
+        <div class="highlight">
+            <strong>入力はたった2項目だけ！</strong><br>
+            自動データ収集 → AI予測 → 本命・中穴・大穴を一発表示
+        </div>
+
+        <!-- 入力フォーム -->
+        <div class="form-group">
+            <label>競艇場</label>
+            <select id="venue">
+                <option value="">選択してください</option>
+                <option value="桐生">桐生</option>
+                <option value="戸田">戸田</option>
+                <option value="江戸川">江戸川</option>
+                <option value="平和島">平和島</option>
+                <option value="多摩川">多摩川</option>
+                <option value="浜名湖">浜名湖</option>
+                <option value="蒲郡">蒲郡</option>
+                <option value="常滑">常滑</option>
+                <option value="津">津</option>
+                <option value="三国">三国</option>
+                <option value="びわこ">びわこ</option>
+                <option value="住之江">住之江</option>
+                <option value="尼崎">尼崎</option>
+                <option value="鳴門">鳴門</option>
+                <option value="丸亀">丸亀</option>
+                <option value="児島">児島</option>
+                <option value="宮島">宮島</option>
+                <option value="徳山">徳山</option>
+                <option value="下関">下関</option>
+                <option value="若松">若松</option>
+                <option value="芦屋">芦屋</option>
+                <option value="福岡">福岡</option>
+                <option value="唐津">唐津</option>
+                <option value="大村">大村</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>レース番号</label>
+            <input type="number" id="raceNumber" min="1" max="12" placeholder="1〜12">
+        </div>
+
+        <button class="btn" id="predictBtn" onclick="executeOneClickPredict()">
+            🎯 ワンクリック予想実行
+        </button>
+
+        <!-- ローディング -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>データ自動収集中...</div>
+            <div style="font-size: 12px; color: #999; margin-top: 10px;">
+                出走表・オッズ・展示情報を取得しています
+            </div>
+        </div>
+
+        <!-- 予想結果 -->
+        <div class="results" id="results">
+            <!-- レース情報 -->
+            <div class="race-info" id="raceInfo"></div>
+
+            <!-- 本命予想 -->
+            <div class="prediction-category">
+                <div class="category-header">
+                    <div class="category-title">🥇 本命予想</div>
+                    <div class="category-badge badge-honmei">的中率重視</div>
+                </div>
+                <div id="honmeiPredictions"></div>
+            </div>
+
+            <!-- 中穴予想 -->
+            <div class="prediction-category">
+                <div class="category-header">
+                    <div class="category-title">🥈 中穴予想</div>
+                    <div class="category-badge badge-chuuane">配当10-50倍</div>
+                </div>
+                <div id="chuuanePredictions"></div>
+            </div>
+
+            <!-- 大穴予想 -->
+            <div class="prediction-category">
+                <div class="category-header">
+                    <div class="category-title">🥉 大穴予想</div>
+                    <div class="category-badge badge-ooane">配当50倍以上</div>
+                </div>
+                <div id="ooanePredictions"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        async function executeOneClickPredict() {
+            const venue = document.getElementById('venue').value;
+            const raceNumber = document.getElementById('raceNumber').value;
+
+            if (!venue || !raceNumber) {
+                alert('競艇場とレース番号を入力してください');
+                return;
+            }
+
+            // UI更新
+            document.getElementById('predictBtn').disabled = true;
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').classList.remove('active');
+
+            try {
+                const response = await fetch(`${API_URL}/api/v4/predict`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        venue: venue,
+                        race_number: parseInt(raceNumber)
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '予想に失敗しました');
+                }
+
+                const result = await response.json();
+
+                // 結果表示
+                displayResults(result);
+
+            } catch (error) {
+                console.error('エラー:', error);
+                alert(`エラー: ${error.message}\n\nAPIサーバーが起動しているか確認してください。`);
+            } finally {
+                document.getElementById('predictBtn').disabled = false;
+                document.getElementById('loading').classList.remove('active');
+            }
+        }
+
+        function displayResults(data) {
+            // レース情報
+            const raceInfo = data.race_info;
+            document.getElementById('raceInfo').innerHTML = `
+                <div class="race-info-item">
+                    <span class="race-info-label">レース名</span>
+                    <span class="race-info-value">${raceInfo.name || '-'}</span>
+                </div>
+                <div class="race-info-item">
+                    <span class="race-info-label">距離</span>
+                    <span class="race-info-value">${raceInfo.distance || '-'}</span>
+                </div>
+                <div class="race-info-item">
+                    <span class="race-info-label">天候</span>
+                    <span class="race-info-value">${raceInfo.weather || '-'}</span>
+                </div>
+                <div class="race-info-item">
+                    <span class="race-info-label">風速</span>
+                    <span class="race-info-value">${raceInfo.wind_speed}m/s</span>
+                </div>
+            `;
+
+            // 本命予想
+            displayPredictionCategory('honmeiPredictions', data.predictions.honmei.top_picks, 3);
+
+            // 中穴予想
+            displayPredictionCategory('chuuanePredictions', data.predictions.chuuane.top_picks, 5);
+
+            // 大穴予想
+            displayPredictionCategory('ooanePredictions', data.predictions.ooane.top_picks, 5);
+
+            // 結果表示
+            document.getElementById('results').classList.add('active');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function displayPredictionCategory(elementId, predictions, count) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            predictions.slice(0, count).forEach((pred, index) => {
+                const div = document.createElement('div');
+                div.className = 'prediction-item';
+                div.innerHTML = `
+                    <div>
+                        <span style="color: #999; margin-right: 8px;">${index + 1}位</span>
+                        <span class="combination">${pred.boats.join('-')}</span>
+                    </div>
+                    <div class="confidence">信頼度 ${pred.confidence}%</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
